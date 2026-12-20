@@ -1,0 +1,28 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node.js
+node_modules/
+.next/
+
+# Logs
+*.log
+
+# Database backup
+backups/
+
+# Certificates
+certbot/
+*.pem
+*.key
+
+# IDE
+.vscode/
+.idea/
