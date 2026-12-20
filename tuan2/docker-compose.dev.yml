@@ -1,0 +1,103 @@
+services:
+  mysql:
+    extends:
+      file: docker-compose.yml
+      service: mysql
+  mongodb:
+    extends:
+      file: docker-compose.yml
+      service: mongodb
+  redis:
+    extends:
+      file: docker-compose.yml
+      service: redis
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: dockerfile.dev
+    # build.context: xác định thư mục được gửi vào Docker khi build.
+    image: devops-backend:dev
+
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+
+      MONGO_HOST: mongodb
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+    volumes:
+      - ./backend:/app
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    # depends_on: kiểm soát thứ tự khởi động. Với condition: service_healthy, Backend chờ Database vượt qua healthcheck trước khi khởi động.
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    networks:
+      - app_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: dockerfile.dev
+
+    image: devops-frontend:dev
+
+    environment:
+      INTERNAL_API_URL: http://backend:8000
+      WATCHPACK_POLLING: "true"
+
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+      - frontend_next:/app/.next
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+    depends_on:
+      - backend
+
+    networks:
+      - app_network
+
+  nginx:
+    image: nginx:alpine
+
+    ports:
+      - "80:80"
+
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+    depends_on:
+      - frontend
+      - backend
+
+    networks:
+      - app_network
+# Named volume cho node_modules: tránh việc mount source code từ Windows ghi đè thư viện Node.js đã cài bên trong Linux container.
+volumes:
+  mysql_dev:
+  mongo_dev:
+  redis_data:
+  frontend_node_modules:
+  frontend_next:
+
+networks:
+  app_network:
+    driver: bridge
