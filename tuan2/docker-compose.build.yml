@@ -1,0 +1,9 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: dockerfile.prod
+  backend:
+    build:
+      context: ./backend
+      dockerfile: dockerfile.prod

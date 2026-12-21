@@ -3,14 +3,17 @@ services:
     extends:
       file: docker-compose.yml
       service: mysql
+    ports: !reset []
   mongodb:
     extends:
       file: docker-compose.yml
       service: mongodb
+    ports: !reset []
   redis:
     extends:
       file: docker-compose.yml
       service: redis
+    ports: !reset []
 
   backend:
     build:
@@ -20,6 +23,7 @@ services:
     image: devops-backend:dev
 
     environment:
+      ROOT_PATH: /api
       MYSQL_HOST: mysql
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
@@ -35,8 +39,6 @@ services:
     volumes:
       - ./backend:/app
 
-    ports:
-      - "127.0.0.1:8000:8000"
 
     # depends_on: kiểm soát thứ tự khởi động. Với condition: service_healthy, Backend chờ Database vượt qua healthcheck trước khi khởi động.
     depends_on:
@@ -66,8 +68,6 @@ services:
       - frontend_node_modules:/app/node_modules
       - frontend_next:/app/.next
 
-    ports:
-      - "127.0.0.1:3000:3000"
 
     depends_on:
       - backend
