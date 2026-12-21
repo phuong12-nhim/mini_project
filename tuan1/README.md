@@ -1,0 +1,1 @@
+Hệ thống **xác thực và quản lý người dùng** gồm **FastAPI** (JWT), **Next.js 16** (SSR + CSR), **MySQL 8.4**, **MongoDB 8.0**, **Redis 7.4** và **Nginx Reverse Proxy** (HTTP 80, HTTPS 443). Docker Compose khởi chạy cả sáu dịch vụ trên cùng mạng nội bộ.
