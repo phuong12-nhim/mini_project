@@ -3,7 +3,6 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
-import jwt
 from jwt.exceptions import InvalidTokenError
 
 from database import get_db

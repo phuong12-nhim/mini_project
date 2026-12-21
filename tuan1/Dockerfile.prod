@@ -1,0 +1,24 @@
+FROM python:3.14-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY main.py database.py scripts/check_services.py ./
+COPY dependencies/ dependencies/
+COPY models/ models/
+COPY routers/ routers/
+COPY schemas/ schemas/
+COPY utils/ utils/
+ENV HOME=/home/app
+RUN mkdir -p "$HOME" && chown 10001:10001 "$HOME"
+USER 10001:10001
+EXPOSE 8000
+CMD ["gunicorn", "main:app", "--bind", "0.0.0.0:8000", "--workers", "1", \
+     "--worker-class", "utils.proxy_worker.ProxyWorker", "--access-logfile", "-", \
+     "--error-logfile", "-", "--log-level", "info"]

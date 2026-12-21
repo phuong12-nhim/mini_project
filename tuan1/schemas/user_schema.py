@@ -23,9 +23,3 @@ class UserResponse(BaseModel):
     is_active: bool
 
     model_config = ConfigDict(from_attributes=True)
-
-
-# Response đăng nhập (giai đoạn 2 chưa có JWT)
-class LoginResponse(BaseModel):
-    message: str
-    user: UserResponse

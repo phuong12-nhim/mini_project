@@ -8,7 +8,6 @@ from schemas.user_schema import (
     UserCreate,
     UserLogin,
     UserResponse,
-    LoginResponse
 )
 from schemas.token_schema import TokenResponse
 
@@ -75,11 +74,6 @@ def register(
     # 5. Trả kết quả
     return new_user
 
-
-@router.post(
-    "/login",
-    response_model=TokenResponse
-)
 
 @router.post(
     "/login",
@@ -152,4 +146,3 @@ def login(
         "token_type": "bearer",
         "user": user
     }
- 

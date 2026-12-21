@@ -14,8 +14,8 @@ class User(Base):
 
     email = Column(
         String(255),
-        unique=True, #không cho phép email trùng 
-        index=True, 
+        unique=True, #không cho phép email trùng
+        index=True,
         nullable=False #ko đc để trống
     )
 

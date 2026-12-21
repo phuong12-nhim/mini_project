@@ -1,0 +1,135 @@
+services:
+  nginx:
+    build: ./nginx
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1/api/ping && wget -qO /dev/null http://127.0.0.1/"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx_tls:/etc/nginx/tls
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks: [auth_network]
+
+  backend:
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ping',timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+
+    environment:
+      DB_URL: mysql+pymysql://auth:${MYSQL_PASSWORD:?required}@mysql:3306/auth
+      MONGO_URL: mongodb://auth:${MONGO_PASSWORD:?required}@mongo:27017/auth
+      REDIS_URL: redis://:${REDIS_PASSWORD:?required}@redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:?required}
+      ALGORITHM: ${ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      UVICORN_ROOT_PATH: /api
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost,https://localhost}
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/app
+
+    networks:
+      - auth_network
+
+  frontend:
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    build:
+      context: ./frontend
+      dockerfile: dockerfile.dev
+
+    environment:
+      API_URL: http://backend:8000
+      WATCHPACK_POLLING: "true"
+
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+
+    depends_on:
+      - backend
+
+    networks:
+      - auth_network
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?required}
+      MYSQL_DATABASE: auth
+      MYSQL_USER: auth
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?required}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks: [auth_network]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u auth auth -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+
+  mongo:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?required}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:?required}
+    volumes:
+      - mongo_data:/data/db
+      - ./deploy/mongo-init.js:/docker-entrypoint-initdb.d/01-auth.js:ro
+    networks: [auth_network]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --host 127.0.0.1 -u auth -p $$MONGO_PASSWORD --authenticationDatabase auth --eval 'db.adminCommand({ping:1})'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?required}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass $$REDISCLI_AUTH"]
+    volumes:
+      - redis_data:/data
+    networks: [auth_network]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+networks:
+  auth_network:
+
+volumes:
+  nginx_tls:
+  mysql_data:
+  mongo_data:
+  redis_data:
