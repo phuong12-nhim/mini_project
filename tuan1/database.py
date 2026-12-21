@@ -1,13 +1,21 @@
+import os
+
+from dotenv import load_dotenv # để tải biến môi trường từ env
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# 1. Đường dẫn database
-DATABASE_URL = "sqlite:///./auth.db" #database sẽ được tạo tại thư mục hiện tại của dự án
+load_dotenv()
 
+# 1. Lấy đường dẫn database từ biến môi trường
+DATABASE_URL = os.getenv("DB_URL") or os.getenv(
+    "DB_URI",
+    "sqlite:///./auth.db"
+)
 # 2. Tạo engine: quản lý kết nối đến database
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False} # check_same_thread cho phép SQLite được sử dụng trong môi trường đa luồng của FastAPI.
+    pool_pre_ping=True,
+    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
 )
 
 # 3. Tạo Session: phiên làm việc để truy vấn và thao tác dữ liệu

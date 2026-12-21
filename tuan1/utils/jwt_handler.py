@@ -75,4 +75,3 @@ def get_token_expiration(payload: dict):
         payload["exp"],
         tz=timezone.utc
     )
-
