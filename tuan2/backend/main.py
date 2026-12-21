@@ -1,4 +1,5 @@
 import logging
+import os
 
 from fastapi import FastAPI
 from database import (
@@ -12,7 +13,7 @@ logging.basicConfig(level=logging.INFO)
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="DevOps Lab API")
+app = FastAPI(title="DevOps Lab API", root_path=os.getenv("ROOT_PATH", ""))
 
 @app.get("/")
 def root():

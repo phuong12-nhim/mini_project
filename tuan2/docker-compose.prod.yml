@@ -1,3 +1,4 @@
+name: tuan2-prod
 services:
   mysql:
     image: mysql:8.4
@@ -72,6 +73,56 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  backend:
+    image: ${DOCKERHUB_USERNAME:-phun12}/devops-backend:${IMAGE_TAG:-v1.0.0}
+    restart: unless-stopped
+    environment:
+      ROOT_PATH: /api
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?required}
+      MYSQL_USER: ${MYSQL_USER:?required}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?required}
+      MONGO_HOST: mongodb
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?required}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?required}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
+    depends_on:
+      mysql: {condition: service_healthy}
+      mongodb: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [app_network]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 5s
+      retries: 12
+
+  frontend:
+    image: ${DOCKERHUB_USERNAME:-phun12}/devops-frontend:${IMAGE_TAG:-v1.0.0}
+    restart: unless-stopped
+    environment:
+      INTERNAL_API_URL: http://backend:8000
+    depends_on:
+      backend: {condition: service_healthy}
+    networks: [app_network]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      frontend: {condition: service_healthy}
+      backend: {condition: service_healthy}
+    networks: [app_network]
 
 volumes:
   mysql_data:
