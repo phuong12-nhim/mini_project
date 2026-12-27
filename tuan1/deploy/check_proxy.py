@@ -1,5 +1,6 @@
 """Smoke tests for the two local Compose stacks only. No credentials sent."""
 import argparse
+import re
 from http.client import HTTPConnection, HTTPSConnection
 import ssl
 
@@ -33,7 +34,17 @@ if not args.dev:
     response, _ = request("/api/ping", 308, plain=True)
     if response["Location"] != base + "/api/ping":
         raise RuntimeError(response["Location"])
-request("/", 200)
+headers, page = request("/", 200)
+if not args.dev:
+    if b"<form" not in page or "no-cache" not in headers.get("Cache-Control", ""):
+        raise RuntimeError("Expected the static login form with HTML revalidation")
+    asset = re.search(rb'src="(/_next/static/[^"]+\.js)"', page)
+    if not asset:
+        raise RuntimeError("No Next.js script found in the HTML")
+    headers, script = request(asset[1].decode(), 200)
+    if not script or "immutable" not in headers.get("Cache-Control", ""):
+        raise RuntimeError("Static script missing or not cached")
+    request("/_next/static/missing.js", 404)
 _, body = request("/api/ping?probe=logcheck", 200)
 if b"pong" not in body:
     raise RuntimeError("Unexpected API response")
