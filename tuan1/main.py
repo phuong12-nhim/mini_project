@@ -3,8 +3,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from database import Base, engine
-from routers import auth, logout, token, users
+from routers import auth, browser, logout, token, users, products
 
 app = FastAPI(
     title="JWT Authentication API",
@@ -12,9 +11,6 @@ app = FastAPI(
     version="1.0.0"
 )
 
-
-# Tạo bảng database nếu chưa tồn tại
-Base.metadata.create_all(bind=engine)
 
 # Cấu hình CORS - Cross-Origin Resource Sharing- chia sẻ tài nguyên qua nguồn gốc khác nhau.
 # là cơ chế bảo mật do trình duyệt web thực thi. Ví dụ fe đang chạy ở cổng 3000 và be chạy ở cổng 8000 nên trình duyệt coi là 2 origin khác nhau
@@ -38,6 +34,8 @@ def ping():
 
 # Đăng ký router
 app.include_router(auth.router)
+app.include_router(browser.router)
 app.include_router(users.router)
 app.include_router(token.router)
 app.include_router(logout.router)
+app.include_router(products.router)

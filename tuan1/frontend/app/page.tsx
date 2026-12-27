@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 type Mode = "login" | "register";
 type User = { full_name: string; email: string };
@@ -14,6 +14,27 @@ const errorMessages: Record<number, string> = {
     502: "Không kết nối được với máy chủ. Vui lòng thử lại.",
 };
 
+function authRequest(action: string, body = "{}") {
+    const send = async () => {
+        if (action === "session") {
+            const profile = await fetch("/api/users/me", {
+                credentials: "same-origin", cache: "no-store",
+            });
+            if (profile.status !== 401) return profile;
+        }
+        const endpoint = action === "session" ? "refresh" : action;
+        return fetch(`/api/auth/${endpoint}`, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", "X-Auth-Request": "1" },
+            cache: "no-store",
+            body,
+        });
+    };
+    // Serialize cookie rotation across tabs on the same origin.
+    return navigator.locks ? navigator.locks.request("auth-session", send) : send();
+}
+
 export default function Home() {
     const [mode, setMode] = useState<Mode>("login");
     const [email, setEmail] = useState("");
@@ -24,6 +45,61 @@ export default function Home() {
     const registering = mode === "register";
     const action = registering ? "Đăng ký" : "Đăng nhập";
 
+    const [checking, setChecking] = useState(true);
+    const signedIn = user !== null;
+
+    useEffect(() => {
+        if (pending) return;
+        let active = true;
+        async function restore() {
+            try {
+                const response = await authRequest("session");
+                if (!active) return;
+                if (response.ok) {
+                    const account = await response.json();
+                    if (active) {
+                        setUser(account);
+                        setFeedback(null);
+                    }
+                } else if (response.status === 401 || response.status === 403) {
+                    setUser(null);
+                } else {
+                    throw new Error("Session check failed");
+                }
+            } catch {
+                if (active) setFeedback({ kind: "error", message: errorMessages[502] });
+            } finally {
+                if (active) setChecking(false);
+            }
+        }
+        function onVisible() {
+            if (document.visibilityState === "visible") void restore();
+        }
+        if (checking) void restore();
+        const timer = signedIn ? window.setInterval(onVisible, 60000) : undefined;
+        document.addEventListener("visibilitychange", onVisible);
+        return () => {
+            active = false;
+            window.clearInterval(timer);
+            document.removeEventListener("visibilitychange", onVisible);
+        };
+    }, [checking, pending, signedIn]);
+
+    async function logout() {
+        setPending(true);
+        setFeedback(null);
+        try {
+            const response = await authRequest("logout");
+            if (!response.ok && response.status !== 401) throw new Error("Logout failed");
+            setUser(null);
+            setEmail("");
+        } catch {
+            setFeedback({ kind: "error", message: "Đăng xuất chưa thành công. Vui lòng thử lại." });
+        } finally {
+            setPending(false);
+        }
+    }
+
     function changeMode(nextMode: Mode) {
         setMode(nextMode);
         setShowPassword(false);
@@ -32,7 +108,7 @@ export default function Home() {
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (pending) return;
+        if (pending || checking) return;
 
         const form = new FormData(event.currentTarget);
         const fullName = String(form.get("full_name") ?? "").trim();
@@ -46,11 +122,9 @@ export default function Home() {
 
         try {
             const credentials = { email: email.trim(), password: form.get("password") };
-            const response = await fetch(`/ui/auth/${mode}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(registering ? { ...credentials, full_name: fullName } : credentials),
-            });
+            const response = await authRequest(mode, JSON.stringify(
+                registering ? { ...credentials, full_name: fullName } : credentials
+            ));
 
             if (!response.ok) {
                 setFeedback({
@@ -103,8 +177,9 @@ export default function Home() {
                             <dt>Email tài khoản</dt>
                             <dd>{user.email}</dd>
                         </dl>
-                        <button className="primary-button" type="button" onClick={() => setUser(null)}>
-                            Quay về màn hình đăng nhập
+                        {feedback && <p className="feedback error" role="alert">{feedback.message}</p>}
+                        <button className="primary-button" type="button" disabled={pending || checking} onClick={logout}>
+                            {pending ? "Đang đăng xuất…" : "Đăng xuất"}
                         </button>
                     </div>
                 ) : (
@@ -115,10 +190,10 @@ export default function Home() {
                         </header>
 
                         <div className="mode-switch" role="group" aria-label="Chọn thao tác">
-                            <button type="button" aria-pressed={!registering} disabled={pending} onClick={() => changeMode("login")}>
+                            <button type="button" aria-pressed={!registering} disabled={pending || checking} onClick={() => changeMode("login")}>
                                 Đăng nhập
                             </button>
-                            <button type="button" aria-pressed={registering} disabled={pending} onClick={() => changeMode("register")}>
+                            <button type="button" aria-pressed={registering} disabled={pending || checking} onClick={() => changeMode("register")}>
                                 Đăng ký
                             </button>
                         </div>
@@ -130,7 +205,7 @@ export default function Home() {
                         )}
 
                         <form onSubmit={submit} aria-busy={pending}>
-                            <fieldset key={mode} disabled={pending}>
+                            <fieldset key={mode} disabled={pending || checking}>
                                 {registering && (
                                     <div className="field">
                                         <label htmlFor="full-name">Họ và tên</label>
@@ -162,7 +237,7 @@ export default function Home() {
                                     {registering && <p id="password-hint" className="field-hint">Từ 8 đến 128 ký tự.</p>}
                                 </div>
                                 <button type="submit" className="primary-button">
-                                    {pending ? "Đang xử lý…" : action}
+                                    {checking ? "Đang kiểm tra phiên…" : pending ? "Đang xử lý…" : action}
                                 </button>
                             </fieldset>
                         </form>

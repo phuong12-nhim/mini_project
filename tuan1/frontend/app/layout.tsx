@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,8 +7,11 @@ export const metadata: Metadata = {
     description: "Demo đăng ký và đăng nhập với Auth API.",
 };
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
-    await connection();
+export default function RootLayout({
+    children,
+}: {
+    children: ReactNode;
+}) {
     return (
         <html lang="vi">
             <body>{children}</body>

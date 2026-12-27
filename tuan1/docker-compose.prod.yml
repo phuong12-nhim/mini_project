@@ -7,18 +7,21 @@ services:
     volumes: !reset []
     restart: unless-stopped
     environment:
+      ALLOW_HTTP_LOCAL: "0"
       CORS_ORIGINS: ${CORS_ORIGINS:-}
-  frontend:
-    image: ${DOCKERHUB_USER:?required}/${FRONTEND_REPO:-auth-web}:${FRONTEND_TAG_PREFIX:-}${IMAGE_TAG:?required}
-    build:
-      dockerfile: dockerfile.prod
-    volumes: !reset []
-    environment:
-      WATCHPACK_POLLING: !reset null
-    restart: unless-stopped
-  nginx:
+  frontend: !reset null
+  sync:
+    image: ${DOCKERHUB_USER:?required}/${BACKEND_REPO:-auth-api}:${IMAGE_TAG:?required}
     build: !reset null
-    image: nginx:alpine
+    volumes: !reset []
+  nginx:
+    build: !override
+      context: ./frontend
+      dockerfile: dockerfile.prod
+    image: ${DOCKERHUB_USER:?required}/${FRONTEND_REPO:-auth-web}:${FRONTEND_TAG_PREFIX:-}${IMAGE_TAG:?required}
+    depends_on: !override
+      backend:
+        condition: service_healthy
     restart: unless-stopped
     ports: !override
       - "${BIND_IP:-127.0.0.1}:${HTTP_PORT:-80}:80"

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -9,6 +9,7 @@ from dependencies.auth_dependency import get_current_user
 from schemas.token_schema import RefreshRequest
 
 from utils.token_hash import hash_token
+from utils.sessions import deny_access
 from utils.jwt_handler import decode_token
 
 from jwt.exceptions import InvalidTokenError
@@ -20,6 +21,7 @@ router = APIRouter(tags=["Authentication"])
 @router.post("/logout")
 def logout(
     request: RefreshRequest,
+    http_request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -51,10 +53,14 @@ def logout(
         )
 
     # 5. Tìm token trong database
+    access = http_request.state.access_claims
+    if access["sid"] != hash_token(refresh_token):
+        raise HTTPException(status_code=403, detail="Session mismatch")
+
     stored_token = db.query(RefreshToken).filter(
         RefreshToken.token_hash == hash_token(refresh_token),
         RefreshToken.user_id == current_user.id
-    ).first()
+    ).with_for_update().first()
 
     if stored_token is None or stored_token.revoked:
         raise HTTPException(
@@ -65,6 +71,7 @@ def logout(
     # 6. Thu hồi token
     stored_token.revoked = True
     db.commit()
+    deny_access(access)
 
     return {
         "message": "Logout successful"

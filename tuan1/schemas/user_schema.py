@@ -19,7 +19,7 @@ class UserResponse(BaseModel):
     id: int
     email: EmailStr
     full_name: str
-    role: str
+    roles: list[str] = Field(validation_alias="role_names")
     is_active: bool
 
     model_config = ConfigDict(from_attributes=True)

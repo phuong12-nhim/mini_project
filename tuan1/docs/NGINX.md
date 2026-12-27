@@ -53,7 +53,7 @@ Khi mở `/api/ping`, Nginx thực hiện ba bước.
 2. **proxy_pass** chuyển request đến nhóm `api`. Dấu `/` cuối `http://api/` thay tiền tố `/api/` bằng `/`. FastAPI nhận `/ping`.
 3. **upstream** cho Nginx biết nhóm `api` có máy chủ `backend:8000`. Docker tìm địa chỉ của backend trong mạng `auth_network`.
 
-Với form đăng nhập, trình duyệt gửi `/ui/auth/login`. Đường dẫn này khớp `/`, nên Nginx chuyển nguyên đường dẫn đến Next.js. Next.js gọi tiếp `http://backend:8000/login`. Bạn cũng có thể thử API trực tiếp ở [Swagger](http://localhost/api/docs) bằng `POST /api/login` qua proxy.
+Form gửi `POST /api/auth/login` cùng origin. Nginx chuyển tới `http://backend:8000/auth/login` và trả nguyên Set-Cookie từ FastAPI. Cookie sử dụng đường dẫn ngoài trình duyệt có tiền tố /api. Với Swagger, dùng `POST /api/login` để nhận JWT dạng Bearer.
 
 ## 3. Sau khi sửa nginx.conf
 
@@ -72,5 +72,9 @@ docker compose exec nginx nginx -s reload
 | 400 khi mở cổng 443 | Nhập `https://localhost`. Cổng 443 cần HTTPS. |
 | 404 tại /api/ping | Kiểm tra dấu / cuối proxy_pass. |
 | 502 hoặc 504 | [Kiểm tra kết nối từ Nginx tới ứng dụng](OPERATIONS.md). |
+
+## Production có gì khác?
+
+Trong production, Nginx đọc trực tiếp giao diện đã build từ `/usr/share/nginx/html`. Không có `frontend:3000`. HTML được kiểm tra lại mỗi lần truy cập. Tài nguyên có tên theo hash dưới `/_next/static/` được cache một năm. Đường dẫn `/api/` vẫn gọi `backend:8000`.
 
 Bản production dùng [template riêng](../nginx/prod.conf.template), chuyển HTTP sang HTTPS và cần chứng chỉ của tên miền thật. Xem [triển khai](DEPLOY.md).

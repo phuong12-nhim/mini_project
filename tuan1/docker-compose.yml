@@ -38,6 +38,7 @@ services:
       ALGORITHM: ${ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
       REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      ALLOW_HTTP_LOCAL: "1"
       UVICORN_ROOT_PATH: /api
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost,https://localhost}
 
@@ -65,7 +66,6 @@ services:
       dockerfile: dockerfile.dev
 
     environment:
-      API_URL: http://backend:8000
       WATCHPACK_POLLING: "true"
 
     volumes:
@@ -78,6 +78,24 @@ services:
 
     networks:
       - auth_network
+
+  sync:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: ["python", "-m", "scripts.sync_products", "--daily"]
+    restart: unless-stopped
+    environment:
+      DB_URL: mysql+pymysql://auth:${MYSQL_PASSWORD:?required}@mysql:3306/auth
+      MONGO_URL: mongodb://auth:${MONGO_PASSWORD:?required}@mongo:27017/auth
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    networks: [auth_network]
 
   mysql:
     image: mysql:8.4

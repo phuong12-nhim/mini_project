@@ -33,7 +33,7 @@ Nếu thiếu một dòng, xem dòng lỗi đầu tiên và đối chiếu với
 
 ## 3. Hiểu dữ liệu đi đâu
 
-Khi bạn đăng ký tài khoản, FastAPI ghi thông tin vào MySQL. Khi đăng nhập, ứng dụng cũng lưu thông tin refresh token ở đó. MongoDB và Redis hiện dùng để thực hành kết nối.
+Khi bạn đăng ký tài khoản, FastAPI ghi thông tin vào MySQL. Khi đăng nhập, bảng refresh_tokens lưu hash của refresh token. Khi đăng xuất, Redis lưu mã jti của access token vào danh sách thu hồi có thời hạn. FastAPI vẫn kiểm tra cột revoked trong MySQL nếu Redis gặp lỗi. MongoDB hiện dùng để thực hành kết nối.
 
 | Dịch vụ | Backend gọi đến | Nơi giữ dữ liệu |
 |---|---|---|
