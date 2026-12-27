@@ -61,7 +61,7 @@ def backup():
     folder.mkdir(parents=True, mode=0o700)
     (folder / "images.txt").write_text(run(*COMPOSE, "images", capture=True), encoding="utf8")
     try:
-        run(*COMPOSE, "stop", "-t", "90", "backend")
+        run(*COMPOSE, "stop", "-t", "90", "backend", "sync")
         count = run(*COMPOSE, "exec", "-T", *COUNT, capture=True)
         run(*COMPOSE, "stop", "-t", "90", *SERVICES)
         for service in SERVICES:
@@ -69,6 +69,8 @@ def backup():
         (folder / "users.txt").write_text(str(int(count)), encoding="ascii")
     finally:
         run(*COMPOSE, "start", "--wait", *SERVICES, "backend")
+        if "sync" in running.split():
+            run(*COMPOSE, "start", "sync")
     print("Backup OK:", folder)
 
 

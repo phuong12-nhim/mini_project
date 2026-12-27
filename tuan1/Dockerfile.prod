@@ -10,6 +10,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY main.py database.py scripts/check_services.py ./
+COPY alembic.ini ./
+COPY migrations/ migrations/
+COPY scripts/make_admin.py scripts/sync_products.py scripts/
 COPY dependencies/ dependencies/
 COPY models/ models/
 COPY routers/ routers/
