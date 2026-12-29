@@ -1,28 +1,24 @@
 # Mini projects thực tập
 
-Mỗi tuần có một repository độc lập. Repo này dùng Git Submodule để lưu đúng phiên bản đã nộp của từng bài.
+Mỗi tuần có một repository riêng. Các thư mục `week-01`, `week-02` và `week-03` là Git Submodule, mỗi thư mục trỏ đến một phiên bản đã nộp.
 
-| Tuần | Bài tập | Mã nguồn |
-|---|---|---|
-| 01 | Auth API và quản lý sản phẩm siêu thị với FastAPI, Next.js, MySQL, Redis và MongoDB | [Bản đã nộp](week-01) · [Repo tuần 01](https://github.com/phuong12-nhim/mini-project-week-01) |
+| Tuần | Nội dung | Mốc gốc trên repo tổng | Repository |
+|---|---|---|---|
+| 01 | FastAPI, SQLite, xác thực JWT và quản lý người dùng | [seq1](https://github.com/phuong12-nhim/mini_project/pull/1) | [mini-project-week-01](https://github.com/phuong12-nhim/mini-project-week-01) |
+| 02 | Docker hóa Auth API, Next.js, MySQL, MongoDB, Redis và Nginx | [seq2](https://github.com/phuong12-nhim/mini_project/pull/2) | [mini-project-week-02](https://github.com/phuong12-nhim/mini-project-week-02) |
+| 03 | Phân quyền RBAC, sản phẩm siêu thị, Alembic, cache, đồng bộ và benchmark | [seq3](https://github.com/phuong12-nhim/mini_project/pull/3) và [seq4](https://github.com/phuong12-nhim/mini_project/pull/4) | [mini-project-week-03](https://github.com/phuong12-nhim/mini-project-week-03) |
 
-Thư mục [tuan2_mistake](tuan2_mistake/) lưu bài Dashboard Docker đã đặt nhầm tên trước đây. Bài tuần 02 sẽ được liên kết riêng khi có mã nguồn.
+Cả ba mốc lấy mã nguồn từ thư mục lịch sử `tuan1`. [tuan2_mistake](tuan2_mistake/) lưu riêng bài Dashboard đã đặt nhầm tên.
 
-## Tải bài và chạy tuần 01
-
-Mở PowerShell trong thư mục muốn lưu dự án. Cần Git, Docker Desktop và Python 3.
+## Tải toàn bộ bài tập
 
 ```powershell
 git clone --recurse-submodules https://github.com/phuong12-nhim/mini_project.git
 cd mini_project
 git submodule status
-cd week-01
-python scripts/init_db_env.py
-docker compose up -d --build --wait
-docker compose exec backend python -m alembic upgrade head
 ```
 
-Các lệnh trên dành cho lần chạy mới. Xem [README tuần 01](https://github.com/phuong12-nhim/mini-project-week-01#readme) trước khi sử dụng lại database cũ. Mở [giao diện đăng nhập](http://localhost/) hoặc [Swagger](http://localhost/api/docs).
+Mở README trong thư mục tuần cần chạy. Tuần 01 dùng Python và SQLite. Tuần 02 và 03 cần Docker Desktop. Hai stack Docker cùng dùng cổng 80 và 443 nên hãy dừng stack đang chạy bằng `docker compose down` trong thư mục tương ứng trước khi chuyển tuần. Mỗi tuần giữ cấu hình `.env` riêng.
 
 ## Lấy đúng phiên bản đã nộp
 
@@ -34,12 +30,12 @@ git pull --ff-only origin main
 git submodule update --init --recursive
 ```
 
-## Cập nhật bài tuần 01
+## Cập nhật bài tuần 03
 
 Sau khi clone, submodule có thể đang ở trạng thái detached HEAD. Tạo nhánh trong repo con trước khi sửa mã.
 
 ```powershell
-cd week-01
+cd week-03
 git switch main
 git pull --ff-only origin main
 git switch -c feature/seq2-product-search
@@ -53,12 +49,12 @@ Khi pull request đã merge, kiểm tra thư mục con sạch bằng `git status
 cd ..
 git switch main
 git pull --ff-only origin main
-git switch -c chore/seq6-update-week-01
-git submodule update --remote --checkout week-01
+git switch -c chore/seq7-update-week-03
+git submodule update --remote --checkout week-03
 git diff --submodule
-git add week-01
-git commit -m "chore: Cập nhật bài tuần 01"
-git push -u origin chore/seq6-update-week-01
+git add week-03
+git commit -m "chore: Cập nhật bài tuần 03"
+git push -u origin chore/seq7-update-week-03
 ```
 
 Mở pull request vào main của repo tổng và chọn **Create a merge commit**. Mỗi lần nộp tiếp theo dùng tên nhánh mới. Repo tổng chỉ ghi nhận phiên bản mới khi thay đổi tham chiếu được merge.
