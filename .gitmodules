@@ -1,0 +1,4 @@
+[submodule "week-01"]
+	path = week-01
+	url = https://github.com/phuong12-nhim/mini-project-week-01.git
+	branch = main
