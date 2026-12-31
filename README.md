@@ -2,7 +2,7 @@
 
 Dự án thực tập bắt đầu với **xác thực JWT và quản lý người dùng**, sau đó triển khai ứng dụng bằng **Docker Compose** và mở rộng thành **API quản lý sản phẩm siêu thị**. Bản tuần 03 dùng FastAPI, Next.js 16, MySQL, MongoDB, Redis và Nginx trên cổng HTTP 80 và HTTPS 443.
 
-[Tuần 01 · Xác thực JWT](https://github.com/phuong12-nhim/mini-project-week-01#readme) · [Tuần 02 · Docker và Nginx](https://github.com/phuong12-nhim/mini-project-week-02#readme) · [Tuần 03 · Quản lý sản phẩm](https://github.com/phuong12-nhim/mini-project-week-03#readme)
+[Tuần 01 · Xác thực JWT](https://github.com/phuong12-nhim/mini-project-week-01#readme) · [Tuần 02 · Docker và Nginx](https://github.com/phuong12-nhim/mini-project-week-02#readme) · [Tuần 03 · Quản lý sản phẩm](https://github.com/phuong12-nhim/mini-project-week-03#readme) · [Tuần 04 · Dashboard](https://github.com/phuong12-nhim/mini-project-week-04#readme)
 
 ## Giao diện và tài khoản
 
@@ -71,6 +71,7 @@ Mỗi thư mục `week-XX` là một **Git Submodule**. Repo tổng lưu commit 
 | [01](https://github.com/phuong12-nhim/mini-project-week-01) | Đăng ký, đăng nhập, làm mới token và đăng xuất | [seq1](https://github.com/phuong12-nhim/mini_project/pull/1) |
 | [02](https://github.com/phuong12-nhim/mini-project-week-02) | Đóng gói frontend, backend, ba dịch vụ dữ liệu và reverse proxy | [seq2](https://github.com/phuong12-nhim/mini_project/pull/2) |
 | [03](https://github.com/phuong12-nhim/mini-project-week-03) | Alembic, RBAC, CRUD sản phẩm, Redis, MongoDB và benchmark | [seq3](https://github.com/phuong12-nhim/mini_project/pull/3) và [seq4](https://github.com/phuong12-nhim/mini_project/pull/4) |
+| [04](https://github.com/phuong12-nhim/mini-project-week-04) | Dashboard Next.js, JWT, Recharts, Tailwind CSS và chế độ tối | seq8 |
 
 ## Chạy nhanh tuần 03
 
